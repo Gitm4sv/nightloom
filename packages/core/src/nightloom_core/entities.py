@@ -604,6 +604,12 @@ class BreachProperties(Properties):
     "Passwords"...). The Have I Been Pwned Shuttles add its ``title``, when
     HIBP ``added_at`` it, and whether HIBP ``verified`` it or found it
     ``fabricated``, a ``spam_list`` or ``malware`` data.
+
+    The ransomware.live Shuttle describes a **leak-site claim**: the
+    ``threat_actor`` (ransomware group) that posted it, the victim's
+    ``country`` and ``sector``, whether the press reported it
+    (``press_coverage``) and the ``reference_url`` of the claim's page on
+    ransomware.live (never the group's own .onion page).
     """
 
     breach_date: date | None = None
@@ -615,6 +621,11 @@ class BreachProperties(Properties):
     fabricated: bool | None = None
     spam_list: bool | None = None
     malware: bool | None = None
+    threat_actor: ShortText | None = None
+    country: CountryCode | None = None
+    sector: ShortText | None = None
+    press_coverage: bool | None = None
+    reference_url: UrlText | None = None
 
 
 # --- entities ----------------------------------------------------------------------------

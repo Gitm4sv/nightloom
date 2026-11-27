@@ -20,6 +20,7 @@ members = [
     "nightloom-shuttle-gravatar",
     "nightloom-shuttle-hibp",
     "nightloom-shuttle-internetdb",
+    "nightloom-shuttle-ransomware-live",
     "nightloom-shuttle-rdap",
     "nightloom-shuttle-registrable-domain",
     "nightloom-shuttle-ripestat",
@@ -2292,6 +2293,23 @@ requires-dist = [
 ]
 
 [[package]]
+name = "nightloom-shuttle-ransomware-live"
+version = "0.4.0"
+source = { editable = "shuttles/ransomware-live" }
+dependencies = [
+    { name = "httpx" },
+    { name = "nightloom-core" },
+    { name = "nightloom-sdk" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "nightloom-core", editable = "packages/core" },
+    { name = "nightloom-sdk", editable = "packages/sdk" },
+]
+
+[[package]]
 name = "nightloom-shuttle-rdap"
 version = "0.4.0"
 source = { editable = "shuttles/rdap" }
@@ -2450,6 +2468,7 @@ dependencies = [
     { name = "nightloom-shuttle-gravatar" },
     { name = "nightloom-shuttle-hibp" },
     { name = "nightloom-shuttle-internetdb" },
+    { name = "nightloom-shuttle-ransomware-live" },
     { name = "nightloom-shuttle-rdap" },
     { name = "nightloom-shuttle-registrable-domain" },
     { name = "nightloom-shuttle-ripestat" },
@@ -2474,6 +2493,7 @@ requires-dist = [
     { name = "nightloom-shuttle-gravatar", editable = "shuttles/gravatar" },
     { name = "nightloom-shuttle-hibp", editable = "shuttles/hibp" },
     { name = "nightloom-shuttle-internetdb", editable = "shuttles/internetdb" },
+    { name = "nightloom-shuttle-ransomware-live", editable = "shuttles/ransomware-live" },
     { name = "nightloom-shuttle-rdap", editable = "shuttles/rdap" },
     { name = "nightloom-shuttle-registrable-domain", editable = "shuttles/registrable-domain" },
     { name = "nightloom-shuttle-ripestat", editable = "shuttles/ripestat" },
