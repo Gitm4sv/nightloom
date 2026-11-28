@@ -18,6 +18,7 @@ dependencies = [
     "nightloom-shuttle-gleif",
     "nightloom-shuttle-gravatar",
     "nightloom-shuttle-hibp",
+    "nightloom-shuttle-impersonation",
     "nightloom-shuttle-internetdb",
     "nightloom-shuttle-ransomware-live",
     "nightloom-shuttle-rdap",
@@ -45,6 +46,7 @@ nightloom-shuttle-github = { workspace = true }
 nightloom-shuttle-gleif = { workspace = true }
 nightloom-shuttle-gravatar = { workspace = true }
 nightloom-shuttle-hibp = { workspace = true }
+nightloom-shuttle-impersonation = { workspace = true }
 nightloom-shuttle-internetdb = { workspace = true }
 nightloom-shuttle-ransomware-live = { workspace = true }
 nightloom-shuttle-rdap = { workspace = true }

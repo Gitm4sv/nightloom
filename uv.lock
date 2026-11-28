@@ -19,6 +19,7 @@ members = [
     "nightloom-shuttle-gleif",
     "nightloom-shuttle-gravatar",
     "nightloom-shuttle-hibp",
+    "nightloom-shuttle-impersonation",
     "nightloom-shuttle-internetdb",
     "nightloom-shuttle-ransomware-live",
     "nightloom-shuttle-rdap",
@@ -2274,6 +2275,27 @@ requires-dist = [
 ]
 
 [[package]]
+name = "nightloom-shuttle-impersonation"
+version = "0.4.0"
+source = { editable = "shuttles/impersonation" }
+dependencies = [
+    { name = "httpx" },
+    { name = "nightloom-core" },
+    { name = "nightloom-sdk" },
+    { name = "nightloom-shuttle-github" },
+    { name = "nightloom-shuttle-usernames" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "nightloom-core", editable = "packages/core" },
+    { name = "nightloom-sdk", editable = "packages/sdk" },
+    { name = "nightloom-shuttle-github", editable = "shuttles/github" },
+    { name = "nightloom-shuttle-usernames", editable = "shuttles/usernames" },
+]
+
+[[package]]
 name = "nightloom-shuttle-internetdb"
 version = "0.4.0"
 source = { editable = "shuttles/internetdb" }
@@ -2467,6 +2489,7 @@ dependencies = [
     { name = "nightloom-shuttle-gleif" },
     { name = "nightloom-shuttle-gravatar" },
     { name = "nightloom-shuttle-hibp" },
+    { name = "nightloom-shuttle-impersonation" },
     { name = "nightloom-shuttle-internetdb" },
     { name = "nightloom-shuttle-ransomware-live" },
     { name = "nightloom-shuttle-rdap" },
@@ -2492,6 +2515,7 @@ requires-dist = [
     { name = "nightloom-shuttle-gleif", editable = "shuttles/gleif" },
     { name = "nightloom-shuttle-gravatar", editable = "shuttles/gravatar" },
     { name = "nightloom-shuttle-hibp", editable = "shuttles/hibp" },
+    { name = "nightloom-shuttle-impersonation", editable = "shuttles/impersonation" },
     { name = "nightloom-shuttle-internetdb", editable = "shuttles/internetdb" },
     { name = "nightloom-shuttle-ransomware-live", editable = "shuttles/ransomware-live" },
     { name = "nightloom-shuttle-rdap", editable = "shuttles/rdap" },

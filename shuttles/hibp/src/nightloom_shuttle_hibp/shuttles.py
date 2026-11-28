@@ -1,4 +1,4 @@
-"""The Have I Been Pwned Shuttles: the breaches of a site, and of an email address.
+"""The Have I Been Pwned Shuttles: breaches of a site, of an address and of a domain's mail.
 
 Have I Been Pwned (https://haveibeenpwned.com/) catalogues published data
 breaches. Its breach data is licensed CC BY 4.0 (credit HIBP when you share
@@ -22,13 +22,24 @@ never a password, a leaked record, a paste or HIBP's description text.
     It only runs in cases that allow person-related entities, like every
     Shuttle on an Email, and never in an auto-pivot.
 
+``hibp-domain-exposure`` (Domain, organization, the operator's paid key)
+    How exposed a domain's *own mailboxes* are: HIBP's domain search
+    (``breacheddomain``) for a domain the key's owner verified in the HIBP
+    dashboard. It keeps **counts only** (:mod:`nightloom_shuttle_hibp.exposure`):
+    how many addresses at the domain are in breaches, the likely email format
+    and, per breach, how many addresses it holds (a Breach with ``EXPOSED_IN``
+    from the Domain, the count in its note). Never an address. Sensitive
+    breaches are counted in the totals but never named.
+
 Provenance follows HIBP's flags: a verified breach is **A2** (0.9), an
 unverified one **C3** (0.5) and a fabricated one **D4** (0.3).
 """
 
 import asyncio
 import time
+from collections import Counter
 from collections.abc import AsyncIterator
+from datetime import UTC, datetime
 
 import httpx
 
@@ -52,6 +63,7 @@ from nightloom_sdk import (
 from nightloom_shuttle_hibp.breaches import HibpBreach, InvalidBreachError, parse_breach
 from nightloom_shuttle_hibp.client import (
     Clock,
+    ForbiddenError,
     HibpClient,
     InvalidResponseError,
     KeyRefusedError,
@@ -59,6 +71,7 @@ from nightloom_shuttle_hibp.client import (
     SourceUnavailableError,
 )
 from nightloom_shuttle_hibp.config import KEY_VARIABLE, load_api_key
+from nightloom_shuttle_hibp.exposure import DomainExposure, summarize
 
 DOMAIN = EntityType.DOMAIN
 EMAIL = EntityType.EMAIL
@@ -91,6 +104,24 @@ NOTE_SENSITIVE = "Left out {count:,} sensitive breach(es): being in one can be h
 NOTE_RETIRED = "Left out {count:,} retired breach(es)."
 NOTE_MALFORMED = "Ignored {count:,} malformed breach(es) in HIBP's answer."
 NOTE_CAPPED = "HIBP lists {count:,} breaches; added the first {limit:,}."
+NOTE_NOT_VERIFIED = (
+    "HIBP refused the domain search. Verify the domain in the HIBP dashboard with the account "
+    f"whose key is in {KEY_VARIABLE}, or check that it fits the subscription's size."
+)
+NOTE_NO_EXPOSURE = "No address at this domain is in a breach Have I Been Pwned lists."
+NOTE_EXPOSURE = (
+    "{addresses:,} address(es) at this domain are in {breaches:,} breach(es); "
+    "{roles:,} of them look like role mailboxes."
+)
+NOTE_FORMAT = "Likely email format: {shape} ({share:.0%} of the person-like addresses)."
+NOTE_BY_YEAR = "Exposures by breach year (an address in two breaches counts twice): {years}."
+NOTE_SENSITIVE_COUNTED = (
+    "{pairs:,} exposure(s) are in {count:,} sensitive breach(es): counted in the totals, "
+    "never named."
+)
+NOTE_UNDESCRIBED = "HIBP's breach list lacks {count:,} breach(es); named without details."
+NOTE_SKIPPED_ENTRIES = "Ignored {count:,} malformed entries in HIBP's domain search."
+MAX_YEARS_IN_NOTE = 8
 
 
 def rating(breach: HibpBreach) -> tuple[str | None, float | None]:
@@ -321,6 +352,165 @@ class HibpAccountShuttle(_HibpShuttle):
             self._report(ctx, client)
 
 
+class HibpDomainExposureShuttle(_HibpShuttle):
+    """How many addresses at a verified domain are in breaches. See the module docstring."""
+
+    meta = ShuttleMeta(
+        name="hibp-domain-exposure",
+        version="1.0.0",
+        title="Breach exposure of a domain's mailboxes (Have I Been Pwned)",
+        description=(
+            "Counts how many email addresses at your domain are in published data breaches, "
+            "using Have I Been Pwned's domain search (needs the operator's paid HIBP API key and "
+            "a domain verified in the HIBP dashboard). Adds the totals and the likely email "
+            "format to the Domain, and each breach as a Breach with EXPOSED_IN from the "
+            "Domain, its address count in the note. Counts only: never an address. Sensitive "
+            "breaches are counted but not named."
+        ),
+        input_types=frozenset({DOMAIN}),
+        output_entity_types=frozenset({BREACH, DOMAIN}),
+        output_relationship_types=frozenset({EXPOSED_IN}),
+        mode=Mode.PASSIVE,
+        sensitivity=Sensitivity.ORGANIZATION,
+        network=True,
+        rate_limit=RateLimit(requests=1, period_seconds=6),
+        timeout_seconds=120,
+        cache_ttl_seconds=24 * 3600,
+        pivots=False,
+        homepage="https://haveibeenpwned.com/API/v3#BreachesForDomain",
+        terms_url=TERMS_URL,
+        usage_note=(
+            f"{LICENSE_NOTE} Needs the operator's paid HIBP API key ({KEY_VARIABLE}) and works "
+            "only on domains that key's owner verified in the HIBP dashboard."
+        ),
+        default_admiralty=ADMIRALTY,
+        default_confidence=CONFIDENCE,
+    )
+
+    @classmethod
+    def check_configuration(cls) -> None:
+        """A set key must look like one (32 hex characters); no key is fine until a run."""
+        load_api_key()
+
+    async def run(self, ctx: ShuttleContext, entity: EntityInput) -> AsyncIterator[Finding]:
+        key = self._api_key or load_api_key()
+        if key is None:
+            ctx.note(NOTE_NO_KEY)
+            raise ShuttleFailedError(FailureReason.SOURCE_UNAVAILABLE)
+        client = self._client(ctx)
+        checked_at = datetime.now(UTC)
+        try:
+            ctx.progress("Asking Have I Been Pwned for the domain's breached addresses.")
+            body = await client.domain_breaches(entity.value, key=key)
+            exposure = summarize(body or {})
+            if exposure.malformed:
+                ctx.note(NOTE_SKIPPED_ENTRIES.format(count=exposure.malformed))
+            if exposure.addresses == 0:
+                ctx.note(NOTE_NO_EXPOSURE)
+                yield self._summary(entity, exposure, checked_at)
+                return
+            ctx.progress("Reading HIBP's breach list for the breaches' details.")
+            catalogue = self._catalogue(await client.all_breaches())
+            yield self._summary(entity, exposure, checked_at)
+            for finding in self._exposures(ctx, entity, exposure, catalogue):
+                yield finding
+        except KeyRefusedError as error:
+            ctx.note(NOTE_KEY_REFUSED)
+            raise ShuttleFailedError(FailureReason.SOURCE_UNAVAILABLE) from error
+        except ForbiddenError as error:
+            ctx.note(NOTE_NOT_VERIFIED)
+            raise ShuttleFailedError(FailureReason.SOURCE_UNAVAILABLE) from error
+        except InvalidResponseError as error:
+            raise ShuttleFailedError(FailureReason.SOURCE_INVALID_RESPONSE) from error
+        except SourceUnavailableError as error:
+            raise ShuttleFailedError(FailureReason.SOURCE_UNAVAILABLE) from error
+        finally:
+            self._report(ctx, client)
+
+    @staticmethod
+    def _catalogue(items: list[object]) -> dict[str, HibpBreach]:
+        """HIBP's breach list by name (case-insensitive); unusable items are skipped."""
+        catalogue: dict[str, HibpBreach] = {}
+        for item in items:
+            try:
+                breach = parse_breach(item)
+            except InvalidBreachError:
+                continue
+            catalogue.setdefault(breach.name.casefold(), breach)
+        return catalogue
+
+    @staticmethod
+    def _summary(
+        entity: EntityInput, exposure: DomainExposure, checked_at: datetime
+    ) -> EntityFinding:
+        properties: dict[str, object] = {
+            "breach_exposure_checked_at": checked_at,
+            "breach_exposed_addresses": exposure.addresses,
+            "breach_exposure_breaches": len(exposure.per_breach),
+        }
+        email_format = exposure.email_format
+        if email_format is not None:
+            properties["email_format"], properties["email_format_share"] = email_format
+        return EntityFinding(type=DOMAIN, value=entity.value, properties=properties)
+
+    def _exposures(
+        self,
+        ctx: ShuttleContext,
+        entity: EntityInput,
+        exposure: DomainExposure,
+        catalogue: dict[str, HibpBreach],
+    ) -> list[Finding]:
+        ctx.note(
+            NOTE_EXPOSURE.format(
+                addresses=exposure.addresses,
+                breaches=len(exposure.per_breach),
+                roles=exposure.role_addresses,
+            )
+        )
+        email_format = exposure.email_format
+        if email_format is not None:
+            ctx.note(NOTE_FORMAT.format(shape=email_format[0], share=email_format[1]))
+        years: Counter[int] = Counter()
+        named: list[tuple[HibpBreach, int]] = []
+        sensitive_breaches = sensitive_pairs = undescribed = 0
+        for name, count in exposure.per_breach.most_common():
+            breach = catalogue.get(name.casefold())
+            if breach is None:
+                undescribed += 1
+                breach = HibpBreach(name=name)
+            if breach.breach_date is not None:
+                years[breach.breach_date.year] += count
+            if breach.sensitive:
+                sensitive_breaches += 1
+                sensitive_pairs += count
+                continue
+            named.append((breach, count))
+        if years:
+            top = sorted(years.items(), reverse=True)[:MAX_YEARS_IN_NOTE]
+            ctx.note(NOTE_BY_YEAR.format(years=", ".join(f"{y} ({n:,})" for y, n in top)))
+        if sensitive_breaches:
+            ctx.note(NOTE_SENSITIVE_COUNTED.format(pairs=sensitive_pairs, count=sensitive_breaches))
+        if undescribed:
+            ctx.note(NOTE_UNDESCRIBED.format(count=undescribed))
+        if len(named) > MAX_BREACHES:
+            ctx.note(NOTE_CAPPED.format(count=len(named), limit=MAX_BREACHES))
+        found: list[Finding] = []
+        for breach, count in named[:MAX_BREACHES]:
+            admiralty, confidence = rating(breach)
+            found.append(self._breach(breach))
+            found.append(
+                RelationshipFinding(
+                    type=EXPOSED_IN,
+                    source=entity.ref,
+                    target=EntityRef(type=BREACH, value=breach.name),
+                    admiralty=admiralty,
+                    confidence=confidence,
+                    note=f"{count:,} address(es) at this domain",
+                )
+            )
+        return found
+
+
 __all__ = [
     "ADMIRALTY",
     "CONFIDENCE",
@@ -330,5 +520,6 @@ __all__ = [
     "UNVERIFIED",
     "HibpAccountShuttle",
     "HibpBreachesShuttle",
+    "HibpDomainExposureShuttle",
     "rating",
 ]

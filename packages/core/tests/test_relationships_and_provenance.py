@@ -120,6 +120,9 @@ def test_has_ptr_links_an_address_to_its_reverse_dns_name() -> None:
 
 def test_lookalike_of_links_two_domains() -> None:
     assert ALLOWED[R.LOOKALIKE_OF] == {(E.DOMAIN, E.DOMAIN)}
+    assert ALLOWED[R.COMMIT_EMAILS_AT] == {(E.REPOSITORY, E.DOMAIN)}
+    assert ALLOWED[R.MAY_IMPERSONATE] == {(E.SOCIAL_PROFILE, E.ORGANIZATION)}
+    assert ALLOWED[R.EXPOSED_IN] == {(E.EMAIL, E.BREACH), (E.DOMAIN, E.BREACH)}
     assert R.LOOKALIKE_OF not in NOTE_REQUIRED
 
 

@@ -1,11 +1,12 @@
 # nightloom-shuttle-hibp
 
-Two built-in Nightloom Shuttles for **published data breaches**, from [Have I Been Pwned](https://haveibeenpwned.com/) (HIBP, [API v3](https://haveibeenpwned.com/API/v3)). They keep **breach metadata only**: never a password, a leaked record, a paste or HIBP's description text. HIBP's breach data is licensed CC BY 4.0, so credit HIBP when you share results.
+Built-in Nightloom Shuttles for **published data breaches**, from [Have I Been Pwned](https://haveibeenpwned.com/) (HIBP, [API v3](https://haveibeenpwned.com/API/v3)). They keep **breach metadata only**: never a password, a leaked record, a paste or HIBP's description text. HIBP's breach data is licensed CC BY 4.0, so credit HIBP when you share results.
 
 | Shuttle | Input | Asks | Findings |
 | --- | --- | --- | --- |
 | `hibp-breaches` (passive, organization, no key) | Domain | `GET https://haveibeenpwned.com/api/v3/breaches?domain=<site>` (the public breach list) | The breaches of the site, as Breaches with `BREACH_OF` to the domain. For a subdomain, the site's registrable domain is asked for (with `HAS_SUBDOMAIN` to the input), because HIBP lists breaches by the site's domain |
 | `hibp-account` (passive, person, operator's paid key) | Email | `GET https://haveibeenpwned.com/api/v3/breachedaccount/<address>?truncateResponse=false` with the `hibp-api-key` header | The breaches the address is in, as Breaches with `EXPOSED_IN` from the address, plus the breached site's Domain with `BREACH_OF` |
+| `hibp-domain-exposure` (passive, organization, operator's paid key and a verified domain) | Domain | `GET https://haveibeenpwned.com/api/v3/breacheddomain/<domain>` with the `hibp-api-key` header, then `GET .../breaches` for the breaches' details | **Counts only**. On the Domain: `breach_exposed_addresses` (distinct addresses at the domain in any breach), `breach_exposure_breaches`, `email_format` (the most common shape of the person-like local parts, such as `first.last`) and `email_format_share`, `breach_exposure_checked_at`. Each non-sensitive breach as a Breach with `EXPOSED_IN` from the Domain, its address count in the note. Job notes add exposures by breach year and role mailboxes. Never an address: local parts are classified in memory and dropped. Sensitive breaches are counted, never named. HIBP answers 403 until the key's owner verifies the domain in the HIBP dashboard |
 
 A Breach is named by HIBP's unique, stable name (`Adobe`). It carries `title`, `breach_date`, `added_at` (when HIBP added it), `record_count`, `data_classes` (such as "Email addresses" and "Passwords": the *kinds* of data, never the data) and HIBP's `verified`, `fabricated`, `spam_list` and `malware` flags.
 

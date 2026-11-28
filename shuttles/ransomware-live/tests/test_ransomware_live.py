@@ -255,7 +255,7 @@ async def test_no_claims_is_a_note() -> None:
     fake = FakeApi()
     found, ctx, _ = await run_shuttle(fake, entity_input(DOMAIN, "example.org"))  # 404
     assert found == []
-    assert ctx.notes == [NOTE_NO_CLAIM]
+    assert ctx.notes == (NOTE_NO_CLAIM,)
 
 
 async def test_only_other_sites_is_no_claim() -> None:

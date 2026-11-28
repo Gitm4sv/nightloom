@@ -269,8 +269,10 @@ services:
       NIGHTLOOM_DNS_RESOLVERS: ${NIGHTLOOM_DNS_RESOLVERS:-1.1.1.1,9.9.9.9}
       # The browser service of the screenshot Shuttle (profile `screenshots`).
       NIGHTLOOM_BROWSER_URL: ${NIGHTLOOM_BROWSER_URL:-ws://browser:3000/}
-      # The operator's Have I Been Pwned API key (only the hibp-account Shuttle needs it).
+      # The operator's Have I Been Pwned API key (hibp-account and hibp-domain-exposure).
       NIGHTLOOM_HIBP_API_KEY: ${NIGHTLOOM_HIBP_API_KEY:-}
+      # The impersonation watch list: brands, executives and owned accounts per organization.
+      NIGHTLOOM_IMPERSONATION_WATCH: ${NIGHTLOOM_IMPERSONATION_WATCH:-}
       # An optional GitHub token for the GitHub Shuttles (60 requests an hour without).
       NIGHTLOOM_GITHUB_TOKEN: ${NIGHTLOOM_GITHUB_TOKEN:-}
     # The default network, and the internal one the browser service is on.

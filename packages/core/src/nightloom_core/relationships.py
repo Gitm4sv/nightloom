@@ -56,8 +56,15 @@ class RelationType(StrEnum):
     HAS_EMAIL = "HAS_EMAIL"
     # The source breach was of the target's site (its accounts leaked).
     BREACH_OF = "BREACH_OF"
-    # The source address is among the accounts in the target breach.
+    # The source address is among the accounts in the target breach, or (from a
+    # domain) addresses at the source domain are; the note says how many.
     EXPOSED_IN = "EXPOSED_IN"
+    # The source repository's recent commits carry email addresses at the target
+    # domain; the note says how many addresses and commits.
+    COMMIT_EMAILS_AT = "COMMIT_EMAILS_AT"
+    # The source profile's name resembles the target organization's brand or one of
+    # its executives; a lead to review, not proof of impersonation.
+    MAY_IMPERSONATE = "MAY_IMPERSONATE"
     ACCOUNT_OF = "ACCOUNT_OF"
     MENTIONS = "MENTIONS"
     RELATED_TO = "RELATED_TO"
@@ -99,7 +106,9 @@ ALLOWED: dict[RelationType, frozenset[Pair]] = {
     RelationType.REGISTERED_BY: _pairs([E.DOMAIN], [E.ORGANIZATION]),
     RelationType.HAS_EMAIL: _pairs([E.DOMAIN], [E.EMAIL]),
     RelationType.BREACH_OF: _pairs([E.BREACH], [E.DOMAIN]),
-    RelationType.EXPOSED_IN: _pairs([E.EMAIL], [E.BREACH]),
+    RelationType.EXPOSED_IN: _pairs([E.EMAIL, E.DOMAIN], [E.BREACH]),
+    RelationType.COMMIT_EMAILS_AT: _pairs([E.REPOSITORY], [E.DOMAIN]),
+    RelationType.MAY_IMPERSONATE: _pairs([E.SOCIAL_PROFILE], [E.ORGANIZATION]),
     RelationType.ACCOUNT_OF: _pairs([E.USERNAME, E.SOCIAL_PROFILE, E.EMAIL], [E.PERSON]),
     RelationType.MENTIONS: _pairs([E.DOCUMENT], EntityType),
     RelationType.RELATED_TO: _pairs(EntityType, EntityType),

@@ -218,6 +218,15 @@ class DomainProperties(Properties):
     or a page under it that the archive reported) and ``wayback_url_count``
     (how many distinct page URLs under the name were found in the archive,
     after static assets and unusable URLs were left out).
+
+    From Have I Been Pwned's domain search (a verified domain and the
+    operator's paid key): ``breach_exposure_checked_at``, how many distinct
+    addresses at the domain are in published breaches
+    (``breach_exposed_addresses``), in how many breaches
+    (``breach_exposure_breaches``), and the most common shape of the
+    addresses' local parts (``email_format``, such as ``first.last``) with
+    its share of the person-like addresses (``email_format_share``, 0 to 1).
+    Never an address.
     """
 
     dns_txt: DnsRecords | None = None
@@ -274,6 +283,11 @@ class DomainProperties(Properties):
     typosquats_checked_at: AwareDatetime | None = None
     typosquat_candidates: int | None = Field(default=None, ge=0, le=10_000)
     typosquats_registered: int | None = Field(default=None, ge=0, le=10_000)
+    breach_exposure_checked_at: AwareDatetime | None = None
+    breach_exposed_addresses: int | None = Field(default=None, ge=0, le=100_000_000)
+    breach_exposure_breaches: int | None = Field(default=None, ge=0, le=100_000)
+    email_format: ShortText | None = None
+    email_format_share: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
 
 
 # Exposure data on an IP address (Shodan InternetDB): at most this many of each.
