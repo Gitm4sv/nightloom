@@ -14,6 +14,7 @@ dependencies = [
 [project.entry-points."nightloom.shuttles"]
 github-repos = "nightloom_shuttle_github:GithubRepositoriesShuttle"
 github-commits = "nightloom_shuttle_github:GithubCommitsShuttle"
+github-email-domains = "nightloom_shuttle_github:GithubEmailDomainsShuttle"
 github-secrets = "nightloom_shuttle_github:GithubSecretsShuttle"
 github-user = "nightloom_shuttle_github:GithubProfileShuttle"
 

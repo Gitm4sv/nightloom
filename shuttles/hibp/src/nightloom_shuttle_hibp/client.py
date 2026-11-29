@@ -11,10 +11,16 @@ Nightloom's ``User-Agent``, which HIBP requires) and adds what the API needs:
   :meth:`HibpClient.account_breaches` asks ``breachedaccount/<address>``
   with the operator's key in the ``hibp-api-key`` header (a paid
   subscription); the key is never logged or put in an error.
-- **404** from ``breachedaccount`` means "in no breach": an empty list.
+- :meth:`HibpClient.domain_breaches` asks ``breacheddomain/<domain>`` with
+  the key: every address at a domain the key's owner verified in the HIBP
+  dashboard, mapped to the breaches it is in. :meth:`HibpClient.all_breaches`
+  asks ``breaches`` (free) for the metadata of every breach.
+- **404** from ``breachedaccount`` means "in no breach": an empty list; from
+  ``breacheddomain``, "no address at the domain is in a breach": ``None``.
 - **401** (key refused) is :class:`KeyRefusedError`; **403** (HIBP refused
-  the client) and any other 4xx, or an answer that is not a JSON list, is
-  :class:`InvalidResponseError`.
+  the client, or for ``breacheddomain`` a domain the key's owner has not
+  verified) is :class:`ForbiddenError`; any other 4xx, or an answer that is
+  not JSON of the expected shape, is :class:`InvalidResponseError`.
 - **429**: waits for ``Retry-After`` (HIBP sends seconds;
   :data:`DEFAULT_RETRY_AFTER` without one), at most
   :data:`MAX_RATE_LIMIT_WAITS` times and never longer than
@@ -62,6 +68,10 @@ class SourceUnavailableError(HibpError):
 
 class InvalidResponseError(HibpError):
     """HIBP answered, but not with usable data (a 4xx, not JSON, too large)."""
+
+
+class ForbiddenError(InvalidResponseError):
+    """HTTP 403: HIBP refused the request (for a domain search: the domain is not verified)."""
 
 
 class KeyRefusedError(HibpError):
@@ -112,6 +122,22 @@ class HibpClient:
             params={"truncateResponse": "false"},
             headers={KEY_HEADER: key},
         )
+        return [] if body is None else _list(body)
+
+    async def domain_breaches(self, domain: str, *, key: str) -> dict[str, Any] | None:
+        """Each breached address's local part at ``domain`` and its breaches; ``None``: none."""
+        body = await self._get(
+            f"breacheddomain/{quote(domain, safe='')}", params={}, headers={KEY_HEADER: key}
+        )
+        if body is None:
+            return None
+        if not isinstance(body, dict):
+            raise InvalidResponseError("the answer is not an object of addresses")
+        return body
+
+    async def all_breaches(self) -> list[Any]:
+        """Every breach HIBP lists (the public breach list, no key)."""
+        body = await self._get("breaches", params={})
         return [] if body is None else _list(body)
 
     def _past_deadline(self) -> bool:
@@ -171,6 +197,8 @@ class HibpClient:
                 return None
             if response.status_code == httpx.codes.UNAUTHORIZED:
                 raise KeyRefusedError("HTTP 401")
+            if response.status_code == httpx.codes.FORBIDDEN:
+                raise ForbiddenError("HTTP 403")
             if response.status_code != httpx.codes.OK:
                 raise InvalidResponseError(f"HTTP {response.status_code}")
             try:
@@ -194,6 +222,7 @@ __all__ = [
     "MAX_RATE_LIMIT_WAITS",
     "MAX_RETRY_AFTER_SECONDS",
     "RETRIES",
+    "ForbiddenError",
     "HibpClient",
     "HibpError",
     "InvalidResponseError",

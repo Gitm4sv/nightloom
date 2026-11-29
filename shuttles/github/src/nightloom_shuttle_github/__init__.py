@@ -2,6 +2,7 @@
 
 - :mod:`nightloom_shuttle_github.repositories`: an organization's repositories;
 - :mod:`nightloom_shuttle_github.commits`: a repository's commit authors;
+- :mod:`nightloom_shuttle_github.email_domains`: the email domains its commits expose;
 - :mod:`nightloom_shuttle_github.exposures` and :mod:`nightloom_shuttle_github.secrets`:
   likely secrets in its commits;
 - :mod:`nightloom_shuttle_github.profiles`: a username's public profile;
@@ -11,12 +12,14 @@
 """
 
 from nightloom_shuttle_github.commits import GithubCommitsShuttle
+from nightloom_shuttle_github.email_domains import GithubEmailDomainsShuttle
 from nightloom_shuttle_github.exposures import GithubSecretsShuttle
 from nightloom_shuttle_github.profiles import GithubProfileShuttle
 from nightloom_shuttle_github.repositories import GithubRepositoriesShuttle
 
 __all__ = [
     "GithubCommitsShuttle",
+    "GithubEmailDomainsShuttle",
     "GithubProfileShuttle",
     "GithubRepositoriesShuttle",
     "GithubSecretsShuttle",

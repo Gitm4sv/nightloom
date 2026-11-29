@@ -218,6 +218,15 @@ class DomainProperties(Properties):
     or a page under it that the archive reported) and ``wayback_url_count``
     (how many distinct page URLs under the name were found in the archive,
     after static assets and unusable URLs were left out).
+
+    From Have I Been Pwned's domain search (a verified domain and the
+    operator's paid key): ``breach_exposure_checked_at``, how many distinct
+    addresses at the domain are in published breaches
+    (``breach_exposed_addresses``), in how many breaches
+    (``breach_exposure_breaches``), and the most common shape of the
+    addresses' local parts (``email_format``, such as ``first.last``) with
+    its share of the person-like addresses (``email_format_share``, 0 to 1).
+    Never an address.
     """
 
     dns_txt: DnsRecords | None = None
@@ -274,6 +283,11 @@ class DomainProperties(Properties):
     typosquats_checked_at: AwareDatetime | None = None
     typosquat_candidates: int | None = Field(default=None, ge=0, le=10_000)
     typosquats_registered: int | None = Field(default=None, ge=0, le=10_000)
+    breach_exposure_checked_at: AwareDatetime | None = None
+    breach_exposed_addresses: int | None = Field(default=None, ge=0, le=100_000_000)
+    breach_exposure_breaches: int | None = Field(default=None, ge=0, le=100_000)
+    email_format: ShortText | None = None
+    email_format_share: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
 
 
 # Exposure data on an IP address (Shodan InternetDB): at most this many of each.
@@ -604,6 +618,12 @@ class BreachProperties(Properties):
     "Passwords"...). The Have I Been Pwned Shuttles add its ``title``, when
     HIBP ``added_at`` it, and whether HIBP ``verified`` it or found it
     ``fabricated``, a ``spam_list`` or ``malware`` data.
+
+    The ransomware.live Shuttle describes a **leak-site claim**: the
+    ``threat_actor`` (ransomware group) that posted it, the victim's
+    ``country`` and ``sector``, whether the press reported it
+    (``press_coverage``) and the ``reference_url`` of the claim's page on
+    ransomware.live (never the group's own .onion page).
     """
 
     breach_date: date | None = None
@@ -615,6 +635,11 @@ class BreachProperties(Properties):
     fabricated: bool | None = None
     spam_list: bool | None = None
     malware: bool | None = None
+    threat_actor: ShortText | None = None
+    country: CountryCode | None = None
+    sector: ShortText | None = None
+    press_coverage: bool | None = None
+    reference_url: UrlText | None = None
 
 
 # --- entities ----------------------------------------------------------------------------

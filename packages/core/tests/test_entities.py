@@ -383,6 +383,27 @@ def test_breach_properties() -> None:
     assert stored["data_classes"] == ["Email addresses", "Passwords"]
     with pytest.raises(ValidationError):
         build_entity(EntityType.BREACH, "ExampleShop", {"added_at": "2024-05-02T10:00:00"})
+
+
+def test_breach_claim_properties() -> None:
+    claim = build_entity(
+        EntityType.BREACH,
+        "Ransomware claim: Example Corp (examplegroup)",
+        {
+            "title": "Example Corp",
+            "threat_actor": "examplegroup",
+            "country": "us",
+            "sector": "Manufacturing",
+            "press_coverage": False,
+            "reference_url": "https://www.ransomware.live/id/RXhhbXBsZQ==",
+        },
+    )
+    stored = claim.stored_properties()
+    assert stored["threat_actor"] == "examplegroup"
+    assert stored["country"] == "US"
+    assert stored["press_coverage"] is False
+    with pytest.raises(ValidationError):
+        build_entity(EntityType.BREACH, "Example", {"country": "USA"})
     with pytest.raises(ValidationError):
         build_entity(EntityType.BREACH, "ExampleShop", {"record_count": -1})
 

@@ -37,7 +37,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=shuttles/gleif/pyproject.toml,target=shuttles/gleif/pyproject.toml \
     --mount=type=bind,source=shuttles/gravatar/pyproject.toml,target=shuttles/gravatar/pyproject.toml \
     --mount=type=bind,source=shuttles/hibp/pyproject.toml,target=shuttles/hibp/pyproject.toml \
+    --mount=type=bind,source=shuttles/impersonation/pyproject.toml,target=shuttles/impersonation/pyproject.toml \
     --mount=type=bind,source=shuttles/internetdb/pyproject.toml,target=shuttles/internetdb/pyproject.toml \
+    --mount=type=bind,source=shuttles/person-footprint/pyproject.toml,target=shuttles/person-footprint/pyproject.toml \
+    --mount=type=bind,source=shuttles/ransomware-live/pyproject.toml,target=shuttles/ransomware-live/pyproject.toml \
     --mount=type=bind,source=shuttles/rdap/pyproject.toml,target=shuttles/rdap/pyproject.toml \
     --mount=type=bind,source=shuttles/ripestat/pyproject.toml,target=shuttles/ripestat/pyproject.toml \
     --mount=type=bind,source=shuttles/registrable-domain/pyproject.toml,target=shuttles/registrable-domain/pyproject.toml \
