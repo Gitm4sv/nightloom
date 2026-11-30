@@ -14,6 +14,7 @@ members = [
     "nightloom-sdk",
     "nightloom-shuttle-active",
     "nightloom-shuttle-crtsh",
+    "nightloom-shuttle-darkweb",
     "nightloom-shuttle-dns",
     "nightloom-shuttle-github",
     "nightloom-shuttle-gleif",
@@ -2191,6 +2192,25 @@ requires-dist = [
 ]
 
 [[package]]
+name = "nightloom-shuttle-darkweb"
+version = "0.4.0"
+source = { editable = "shuttles/darkweb" }
+dependencies = [
+    { name = "httpcore" },
+    { name = "httpx" },
+    { name = "nightloom-core" },
+    { name = "nightloom-sdk" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "httpcore", specifier = ">=1.0.9" },
+    { name = "httpx", specifier = ">=0.28.1" },
+    { name = "nightloom-core", editable = "packages/core" },
+    { name = "nightloom-sdk", editable = "packages/sdk" },
+]
+
+[[package]]
 name = "nightloom-shuttle-dns"
 version = "0.4.0"
 source = { editable = "shuttles/dns" }
@@ -2504,6 +2524,7 @@ dependencies = [
     { name = "nightloom-sdk" },
     { name = "nightloom-shuttle-active" },
     { name = "nightloom-shuttle-crtsh" },
+    { name = "nightloom-shuttle-darkweb" },
     { name = "nightloom-shuttle-dns" },
     { name = "nightloom-shuttle-github" },
     { name = "nightloom-shuttle-gleif" },
@@ -2531,6 +2552,7 @@ requires-dist = [
     { name = "nightloom-sdk", editable = "packages/sdk" },
     { name = "nightloom-shuttle-active", editable = "shuttles/active" },
     { name = "nightloom-shuttle-crtsh", editable = "shuttles/crtsh" },
+    { name = "nightloom-shuttle-darkweb", editable = "shuttles/darkweb" },
     { name = "nightloom-shuttle-dns", editable = "shuttles/dns" },
     { name = "nightloom-shuttle-github", editable = "shuttles/github" },
     { name = "nightloom-shuttle-gleif", editable = "shuttles/gleif" },

@@ -1,0 +1,10 @@
+# Tor for the dark web Shuttle (Compose profile `darkweb`): a client only.
+#
+# The SOCKS port listens on the container's network, which Compose shares
+# with the worker alone. OnionTrafficOnly: it connects to .onion addresses
+# and nothing else, so it is never an anonymous route to the ordinary web.
+SocksPort 0.0.0.0:9050 OnionTrafficOnly
+ClientOnly 1
+ExitRelay 0
+DataDirectory /var/lib/tor
+Log notice stdout

@@ -31,7 +31,7 @@ COMPOSE_FILES := -f deploy/compose.yaml \
 	$(if $(filter 1,$(PROD)),$(if $(FROM_SOURCE),-f deploy/compose.source.yaml)) \
 	$(if $(EDGE_TEST),-f deploy/compose.edge-test.yaml) \
 	$(if $(TEST_DNS),-f deploy/compose.test.yaml)
-COMPOSE_PROFILES_ARGS := $(if $(SCREENSHOTS),--profile screenshots)
+COMPOSE_PROFILES_ARGS := $(if $(SCREENSHOTS),--profile screenshots) $(if $(DARKWEB),--profile darkweb)
 COMPOSE := docker compose $(COMPOSE_FILES) $(COMPOSE_PROFILES_ARGS) --env-file $(ENV_FILE)
 # 1 when the stack runs the published images (production, not FROM_SOURCE).
 PUBLISHED_IMAGES := $(if $(filter 1,$(PROD)),$(if $(FROM_SOURCE),0,1),0)
@@ -155,7 +155,7 @@ shuttles: ## List the installed Shuttles (the registry CLI)
 # command line (make up ENV_FILE=.env.staging).
 UP_ENV_FILE := $(if $(filter command line,$(origin ENV_FILE)),$(ENV_FILE),.env)
 
-up: ## Start the stack (creates .env from .env.example if missing; production with a production .env; SCREENSHOTS=1 adds the browser service)
+up: ## Start the stack (creates .env from .env.example if missing; production with a production .env; SCREENSHOTS=1 adds the browser service, DARKWEB=1 the Tor service)
 	@if [ ! -f $(UP_ENV_FILE) ]; then \
 		cp .env.example $(UP_ENV_FILE); \
 		echo "Created $(UP_ENV_FILE) from .env.example. Change the change-me-... passwords in it."; \

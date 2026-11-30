@@ -279,10 +279,17 @@ services:
       NIGHTLOOM_COURTLISTENER_TOKEN: ${NIGHTLOOM_COURTLISTENER_TOKEN:-}
       NIGHTLOOM_REDDIT_CLIENT_ID: ${NIGHTLOOM_REDDIT_CLIENT_ID:-}
       NIGHTLOOM_REDDIT_CLIENT_SECRET: ${NIGHTLOOM_REDDIT_CLIENT_SECRET:-}
-    # The default network, and the internal one the browser service is on.
+      # The dark web Shuttle: Tor's SOCKS port (the `tor` service, profile
+      # `darkweb`), whether Ahmia is asked, and the operator's own sources.
+      NIGHTLOOM_TOR_PROXY: ${NIGHTLOOM_TOR_PROXY:-socks5://tor:9050}
+      NIGHTLOOM_DARKWEB_AHMIA: ${NIGHTLOOM_DARKWEB_AHMIA:-true}
+      NIGHTLOOM_DARKWEB_SOURCES: ${NIGHTLOOM_DARKWEB_SOURCES:-}
+    # The default network, the internal one the browser service is on, and
+    # the one the Tor service is on.
     networks:
       - default
       - browser
+      - tor
     # A running job may take up to 10 minutes; on shutdown, jobs that do not
     # finish in time are re-delivered and then recorded as failed (or, if the
     # worker does not come back, failed by another worker's reaper).
@@ -323,6 +330,33 @@ services:
     pids_limit: 1024
     networks:
       - browser
+
+  # The dark web Shuttle's Tor client, only with `make up DARKWEB=1` (Compose
+  # profile `darkweb`). It is on the `tor` network with the worker alone, so
+  # no other service can use it, and publishes no port. Its SOCKS port
+  # connects to .onion addresses only (deploy/tor/torrc). Read-only, no
+  # capabilities, bounded memory; its volume keeps Tor's state (its guards)
+  # between restarts.
+  tor:
+    profiles: ["darkweb"]
+    build:
+      context: tor
+    image: nightloom-tor:dev
+    logging: *logging
+    restart: unless-stopped
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    volumes:
+      - tor_data:/var/lib/tor
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    networks:
+      - tor
 
   # Web UI: the built single-page app behind nginx, which also proxies /api/
   # to the `api` service, so the browser only ever talks to this origin.
@@ -379,6 +413,9 @@ networks:
   # browser can reach nothing the worker does not fetch for it.
   browser:
     internal: true
+  # Only the worker and the Tor service. Not internal: Tor needs the internet
+  # to reach its network.
+  tor:
   default:
     # A fixed subnet, so `web` can have a static address. Change it with
     # NIGHTLOOM_NETWORK_SUBNET (and NIGHTLOOM_WEB_IP) only if it clashes with a
@@ -398,3 +435,4 @@ volumes:
   neo4j_logs:
   valkey_data:
   seaweedfs_data:
+  tor_data:

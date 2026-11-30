@@ -1,0 +1,24 @@
+[project]
+name = "nightloom-shuttle-darkweb"
+version = "0.4.0"
+description = "Nightloom Shuttle: mentions of a domain or an organization on the dark web, searched over Tor (titles and addresses only)."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+dependencies = [
+    "httpcore>=1.0.9",
+    "httpx>=0.28.1",
+    "nightloom-core",
+    "nightloom-sdk",
+]
+
+[project.entry-points."nightloom.shuttles"]
+darkweb-mentions = "nightloom_shuttle_darkweb:DarkwebMentionsShuttle"
+
+[build-system]
+requires = ["uv_build>=0.13.0,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.sources]
+nightloom-core = { workspace = true }
+nightloom-sdk = { workspace = true }

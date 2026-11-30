@@ -32,6 +32,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=packages/sdk/pyproject.toml,target=packages/sdk/pyproject.toml \
     --mount=type=bind,source=shuttles/active/pyproject.toml,target=shuttles/active/pyproject.toml \
     --mount=type=bind,source=shuttles/crtsh/pyproject.toml,target=shuttles/crtsh/pyproject.toml \
+    --mount=type=bind,source=shuttles/darkweb/pyproject.toml,target=shuttles/darkweb/pyproject.toml \
     --mount=type=bind,source=shuttles/dns/pyproject.toml,target=shuttles/dns/pyproject.toml \
     --mount=type=bind,source=shuttles/github/pyproject.toml,target=shuttles/github/pyproject.toml \
     --mount=type=bind,source=shuttles/gleif/pyproject.toml,target=shuttles/gleif/pyproject.toml \
